@@ -57,7 +57,11 @@
 
 ;; WARN! This is kinda hardcoded, since it is inspired by the current theme I am using.
 ;; For other themes this might not be a good idea
-(set-face-attribute 'font-lock-comment-face nil :foreground (face-foreground 'org-document-info-keyword))
+;; The face may not have a foreground yet (e.g. before Org is loaded), and
+;; setting a nil foreground is invalid.
+(let ((comment-fg (face-foreground 'org-document-info-keyword)))
+  (when comment-fg
+    (set-face-attribute 'font-lock-comment-face nil :foreground comment-fg)))
 
 ;; Packages
 
@@ -98,7 +102,15 @@
 (require 'config-elfeed)
 (require 'config-wallabag)
 (require 'config-erc)
-(require 'config-mail)
+;; Mail needs mu4e, whose Nix store path can disappear after a system
+;; rebuild.  Skip the module when it isn't available rather than aborting
+;; the rest of the configuration.
+(let ((mu4e-dir (car (file-expand-wildcards
+		      "/nix/store/*-emacs-mu4e-*/share/emacs/site-lisp/elpa/mu4e-*/"))))
+  (when mu4e-dir
+    (add-to-list 'load-path mu4e-dir)))
+(when (locate-library "mu4e")
+  (require 'config-mail))
 (require 'config-ai)
 ;; From Nicolas Rougier
 (require 'nano-agenda)
