@@ -3,7 +3,29 @@
 ;; Influenced by Daviwil's notes
 ;; and Rougier's upgrades
 
-(add-to-list 'load-path "/nix/store/0slmingnvmv3lzq5i4l7771ijsn61pm7-emacs-mu4e-1.14.4/share/emacs/site-lisp/elpa/mu4e-1.14.4/")
+;; Discover mu4e in the Nix store instead of pinning a hash-specific path,
+;; which changes whenever the package is rebuilt.  Add all installed
+;; versions, with the newest one first on `load-path'.
+(defun config-mail--nix-mu4e-version (dir)
+  "Return the numeric version in DIR's name, or \"0\" if it has none."
+  (let ((name (file-name-nondirectory dir)))
+    (if (string-match "[0-9][0-9.]*" name)
+        (match-string 0 name)
+      "0")))
+
+(defun config-mail--nix-mu4e-dirs ()
+  "Return Nix store directories containing mu4e Lisp files."
+  (sort (delete-dups
+	 (apply #'append
+		(mapcar #'file-expand-wildcards
+			'("/nix/store/*-emacs-mu4e-*/share/emacs/site-lisp/elpa/mu4e-*"
+			  "/nix/store/*-mu-*-mu4e/share/emacs/site-lisp/mu4e"))))
+	(lambda (a b)
+	  (version< (config-mail--nix-mu4e-version a)
+		    (config-mail--nix-mu4e-version b)))))
+
+(dolist (dir (reverse (config-mail--nix-mu4e-dirs)))
+  (add-to-list 'load-path dir))
 
 (use-package mu4e
   :ensure nil
